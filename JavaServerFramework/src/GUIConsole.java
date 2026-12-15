@@ -1,0 +1,220 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+
+/**
+ *
+ * @author tyson
+ */
+
+import javax.swing.*;
+import java.awt.event.*;
+import java.awt.*;
+import java.io.IOException;
+
+public class GUIConsole extends JFrame implements ChatIF{
+    // Declare GUI components
+    
+    // Buttons
+    private JButton closeB = new JButton("Close");
+    private JButton openB = new JButton("Open");
+    private JButton sendB = new JButton("Send");
+    private JButton quitB = new JButton("Quit");
+    
+    // TextFields
+    private JTextField portTxF = new JTextField("5555");
+    private JTextField hostTxF = new JTextField("127.0.0.1");
+    private JTextField messageTxF = new JTextField("");
+    
+    // Labels
+    private JLabel portLB = new JLabel("Port: ", JLabel.RIGHT);
+    private JLabel hostLB = new JLabel("Host: ", JLabel.RIGHT);
+    private JLabel messageLB = new JLabel("Message: ", JLabel.RIGHT);
+    
+    // Message Display
+    private JTextArea messageList = new JTextArea();
+    
+    // Reference our chat client
+    private ChatClient client;
+    
+    // Override the display method from ChatIF
+    @Override
+    public void display(String message){
+        
+        // Queue new message to display when possible
+        SwingUtilities.invokeLater(() ->
+        {
+            messageList.append(message + "\n");
+            messageList.setCaretPosition(messageList.getDocument().getLength());
+        });
+
+    }
+    
+    // Add a constructor for putting together our GUI console
+    public GUIConsole(){
+        // Set up the application window
+        setTitle("Chat Client Application");
+        setSize(600, 400);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        
+        // Set up message display area
+        messageList.setEditable(false);
+        messageList.setLineWrap(true);
+        messageList.setWrapStyleWord(true);
+        
+        // Set up the window layout
+        setLayout(new BorderLayout());
+        
+        // Create a connection panel
+        JPanel connectionPanel = new JPanel(new GridLayout(2,3,5,5));
+        
+            // Add connection controls
+            connectionPanel.add(hostLB);
+            connectionPanel.add(hostTxF);
+            connectionPanel.add(openB);
+            connectionPanel.add(portLB);
+            connectionPanel.add(portTxF);
+            connectionPanel.add(closeB);
+        
+            // Move this connection panel to the top of the window
+            add(connectionPanel, BorderLayout.NORTH);
+        
+        
+        // Create a scrollable message display area
+        JScrollPane messageScrollPane = new JScrollPane(messageList);
+        
+            // Add the message area to the middle of the window
+            add(messageScrollPane, BorderLayout.CENTER);
+            
+        // Create the message input panel
+        JPanel messagePanel = new JPanel(new BorderLayout(5,5));
+        
+            // Add the message button and textfield
+            messagePanel.add(messageLB, BorderLayout.WEST);
+            messagePanel.add(messageTxF, BorderLayout.CENTER);
+            
+            // Create a panel for the send and quit buttons
+            JPanel buttonPanel = new JPanel(new GridLayout(1,2,5,5));
+            
+                // Add both buttons to the button panel
+                buttonPanel.add(sendB);
+                buttonPanel.add(quitB);
+            
+            // Add the button panel to the message panel
+            messagePanel.add(buttonPanel, BorderLayout.EAST);
+        
+        // Add the message panel to the bottom of the window
+        add(messagePanel, BorderLayout.SOUTH);
+        
+        // Add button press event listeners that open or close server connection
+        openB.addActionListener(e -> openServerConnection());
+        closeB.addActionListener(e -> closeServerConnection());
+        
+        // Add button press event listeners that send messages and quit the application
+        sendB.addActionListener(e -> sendMessage());
+        quitB.addActionListener(e -> quit());
+        
+        // Allow messages to be sent by pressing enter
+        messageTxF.addActionListener(e -> sendMessage());
+        
+        // Make the window visible
+        setVisible(true);
+    }
+    
+    // Add a method for establishing connection to the server
+    private void openServerConnection(){
+        
+        // Check if the client is already connected to the server
+        if(client != null && client.isConnected()){
+            display("Already connected to the server.");
+            return;
+        }
+        
+        // Try connecting to the server
+        try{
+            // Get host and port from their respective text fields
+            String host = hostTxF.getText().trim();
+            int port = Integer.parseInt(portTxF.getText().trim());
+            
+            // Create client connection using input host and port, and this chat client UI
+            client = new ChatClient(host, port, this);
+        }
+        // catch number format and IO exceptions
+        catch(NumberFormatException nfe){
+            display("Invalid port number.");
+        }
+        catch(IOException ioe){
+            display("Failed to connect to the server.");
+        }
+    }
+    
+    // Add a method for closing client connection to the server
+    private void closeServerConnection(){
+        
+        // if the client exists and is connected
+        if(client != null && client.isConnected()){
+            // Try closing connection to the server
+            try{
+                client.closeConnection();
+                display("Disconnected from the server.");
+            }
+            catch(IOException ioe){
+                display("Failed to disconnect from the server.");
+            }
+        }
+        // If its not connected to the server
+        else{
+            // Print out a message letting the user know they are not connected
+            display("Not connected to the server.");
+        }
+    }
+    
+    // Method for sending messages from the ui to the chat client
+    private void sendMessage(){
+        
+// Make sure the client is connected to the server first
+        if(client == null || !client.isConnected()){
+            display("Not connected to the server.");
+            return;
+        }
+        
+        // Get the message the user wants to send to the server
+        String message = messageTxF.getText().trim();
+        
+        // If the message is empty, return
+        if(message.isEmpty()){
+            return;
+        }
+        
+        // If the messa is not a command, display it locally
+        if(!message.startsWith("#")){
+            display("You: " + message);
+        }
+        
+        // Send the message to the chat client
+        client.handleMessageFromClientUI(message);
+        
+        // Clear the message input field and set focus to message input field
+        messageTxF.setText("");
+        messageTxF.requestFocusInWindow();
+    }
+    
+    // Add a method for quitting the chat client
+    private void quit(){
+        // If the client is not null, quit
+        if(client != null){
+            client.quit();
+        }
+        // if the client is null, just close the application
+        else{
+            System.exit(0);
+        }
+    }
+    
+    // Declare a main method
+    public static void main(String[] args){
+        SwingUtilities.invokeLater(() -> new GUIConsole());
+    }
+}
