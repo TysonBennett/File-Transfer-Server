@@ -11,6 +11,7 @@
 import javax.swing.*;
 import java.awt.event.*;
 import java.awt.*;
+import java.io.File;
 import java.io.IOException;
 
 public class GUIConsole extends JFrame implements ChatIF{
@@ -35,8 +36,15 @@ public class GUIConsole extends JFrame implements ChatIF{
     // Message Display
     private JTextArea messageList = new JTextArea();
     
+    // File Selection Controls
+    private JButton browseB = new JButton("Browse");
+    private JLabel chosenFileLB = new JLabel("No File Selected");
+    
     // Reference our chat client
     private ChatClient client;
+    
+    // Reference our selected file
+    private File chosenFile;
     
     // Override the display method from ChatIF
     @Override
@@ -105,8 +113,26 @@ public class GUIConsole extends JFrame implements ChatIF{
             // Add the button panel to the message panel
             messagePanel.add(buttonPanel, BorderLayout.EAST);
         
-        // Add the message panel to the bottom of the window
-        add(messagePanel, BorderLayout.SOUTH);
+        // Create the file transfer panel
+        JPanel filePanel = new JPanel(new FlowLayout());
+            
+            // Add a titled border to the file transfer panel
+            filePanel.setBorder(
+                BorderFactory.createTitledBorder("File Transfer"));
+            
+            // Add the file browse button and selected file label
+            filePanel.add(browseB);
+            filePanel.add(chosenFileLB);
+        
+        // Add a new panel to the bottom of the UI to contain both the message panel and file panel
+        JPanel bottomPanel = new JPanel(new GridLayout(2,1));
+            
+            // Add the messagePanel and filePanel to the new bottomPanel
+            bottomPanel.add(messagePanel);
+            bottomPanel.add(filePanel);
+            
+        // Add the bottom panel to the south of the GUI
+        add(bottomPanel, BorderLayout.SOUTH);
         
         // Add button press event listeners that open or close server connection
         openB.addActionListener(e -> openServerConnection());
