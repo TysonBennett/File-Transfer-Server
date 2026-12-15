@@ -145,6 +145,9 @@ public class GUIConsole extends JFrame implements ChatIF{
         // Add a button press event listener that opens the JFileChooser
         browseBtn.addActionListener(e -> browseFiles());
         
+        // Add button press event listeners for upload and download buttons
+        uploadBtn.addActionListener(e -> uploadFiles());
+        
         // Allow messages to be sent by pressing enter
         messageTxF.addActionListener(e -> sendMessage());
         
@@ -246,6 +249,24 @@ public class GUIConsole extends JFrame implements ChatIF{
             // Display the chosen file's name in the chosen file label
             chosenFileLb.setText(chosenFile.getName());
         }
+    }
+    
+    // Method for uploading files from the client to the server
+    private void uploadFiles(){
+        // Make sure the client is connected to the server first
+        if(client == null || !client.isConnected()){
+            display("You are not connected to the server.");
+            return;
+        }
+        
+        // Make sure a file to upload has already been chosen
+        if(chosenFile == null){
+            display("No file selected for upload.");
+            return;
+        }
+        
+        // Upload the chosen file from the client to the server
+        client.uploadFile(chosenFile);
     }
     
     // Add a method for quitting the chat client
