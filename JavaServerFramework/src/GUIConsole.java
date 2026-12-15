@@ -138,9 +138,12 @@ public class GUIConsole extends JFrame implements ChatIF{
         openB.addActionListener(e -> openServerConnection());
         closeB.addActionListener(e -> closeServerConnection());
         
-        // Add button press event listeners that send messages and quit the application
+        // Add button press event listeners that sends messages and quit the application
         sendB.addActionListener(e -> sendMessage());
         quitB.addActionListener(e -> quit());
+        
+        // Add a button press event listener that opens the JFileChooser
+        browseB.addActionListener(e -> browseFiles());
         
         // Allow messages to be sent by pressing enter
         messageTxF.addActionListener(e -> sendMessage());
@@ -200,7 +203,7 @@ public class GUIConsole extends JFrame implements ChatIF{
     // Method for sending messages from the ui to the chat client
     private void sendMessage(){
         
-// Make sure the client is connected to the server first
+        // Make sure the client is connected to the server first
         if(client == null || !client.isConnected()){
             display("Not connected to the server.");
             return;
@@ -225,6 +228,24 @@ public class GUIConsole extends JFrame implements ChatIF{
         // Clear the message input field and set focus to message input field
         messageTxF.setText("");
         messageTxF.requestFocusInWindow();
+    }
+    
+    // Method for opening JFileChooser so the user can see files from their own computer
+    private void browseFiles(){
+        // Create a JFileChooser
+        JFileChooser fileChooser = new JFileChooser();
+        
+        // Open the file selection dialog box
+        int result = fileChooser.showOpenDialog(this);
+        
+        // Check to see if the user has selected a file
+        if(result == JFileChooser.APPROVE_OPTION){
+            // Set the chosen file variable as the selected file
+            chosenFile = fileChooser.getSelectedFile();
+            
+            // Display the chosen file's name in the chosen file label
+            chosenFileLB.setText(chosenFile.getName());
+        }
     }
     
     // Add a method for quitting the chat client
