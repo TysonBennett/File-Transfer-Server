@@ -18,10 +18,12 @@ public class GUIConsole extends JFrame implements ChatIF{
     // Declare GUI components
     
     // Buttons
-    private JButton closeB = new JButton("Close");
-    private JButton openB = new JButton("Open");
-    private JButton sendB = new JButton("Send");
-    private JButton quitB = new JButton("Quit");
+    private JButton closeBtn = new JButton("Close");
+    private JButton openBtn = new JButton("Open");
+    private JButton sendBtn = new JButton("Send");
+    private JButton quitBtn = new JButton("Quit");
+    private JButton browseBtn = new JButton("Browse");
+    private JButton uploadBtn = new JButton("Upload");
     
     // TextFields
     private JTextField portTxF = new JTextField("5555");
@@ -29,16 +31,13 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JTextField messageTxF = new JTextField("");
     
     // Labels
-    private JLabel portLB = new JLabel("Port: ", JLabel.RIGHT);
-    private JLabel hostLB = new JLabel("Host: ", JLabel.RIGHT);
-    private JLabel messageLB = new JLabel("Message: ", JLabel.RIGHT);
+    private JLabel portLb = new JLabel("Port: ", JLabel.RIGHT);
+    private JLabel hostLb = new JLabel("Host: ", JLabel.RIGHT);
+    private JLabel messageLb = new JLabel("Message: ", JLabel.RIGHT);
+    private JLabel chosenFileLb = new JLabel("No File Selected");
     
     // Message Display
     private JTextArea messageList = new JTextArea();
-    
-    // File Selection Controls
-    private JButton browseB = new JButton("Browse");
-    private JLabel chosenFileLB = new JLabel("No File Selected");
     
     // Reference our chat client
     private ChatClient client;
@@ -79,12 +78,12 @@ public class GUIConsole extends JFrame implements ChatIF{
         JPanel connectionPanel = new JPanel(new GridLayout(2,3,5,5));
         
             // Add connection controls
-            connectionPanel.add(hostLB);
+            connectionPanel.add(hostLb);
             connectionPanel.add(hostTxF);
-            connectionPanel.add(openB);
-            connectionPanel.add(portLB);
+            connectionPanel.add(openBtn);
+            connectionPanel.add(portLb);
             connectionPanel.add(portTxF);
-            connectionPanel.add(closeB);
+            connectionPanel.add(closeBtn);
         
             // Move this connection panel to the top of the window
             add(connectionPanel, BorderLayout.NORTH);
@@ -100,15 +99,15 @@ public class GUIConsole extends JFrame implements ChatIF{
         JPanel messagePanel = new JPanel(new BorderLayout(5,5));
         
             // Add the message button and textfield
-            messagePanel.add(messageLB, BorderLayout.WEST);
+            messagePanel.add(messageLb, BorderLayout.WEST);
             messagePanel.add(messageTxF, BorderLayout.CENTER);
             
             // Create a panel for the send and quit buttons
             JPanel buttonPanel = new JPanel(new GridLayout(1,2,5,5));
             
                 // Add both buttons to the button panel
-                buttonPanel.add(sendB);
-                buttonPanel.add(quitB);
+                buttonPanel.add(sendBtn);
+                buttonPanel.add(quitBtn);
             
             // Add the button panel to the message panel
             messagePanel.add(buttonPanel, BorderLayout.EAST);
@@ -121,8 +120,9 @@ public class GUIConsole extends JFrame implements ChatIF{
                 BorderFactory.createTitledBorder("File Transfer"));
             
             // Add the file browse button and selected file label
-            filePanel.add(browseB);
-            filePanel.add(chosenFileLB);
+            filePanel.add(browseBtn);
+            filePanel.add(chosenFileLb);
+            filePanel.add(uploadBtn);
         
         // Add a new panel to the bottom of the UI to contain both the message panel and file panel
         JPanel bottomPanel = new JPanel(new GridLayout(2,1));
@@ -135,15 +135,15 @@ public class GUIConsole extends JFrame implements ChatIF{
         add(bottomPanel, BorderLayout.SOUTH);
         
         // Add button press event listeners that open or close server connection
-        openB.addActionListener(e -> openServerConnection());
-        closeB.addActionListener(e -> closeServerConnection());
+        openBtn.addActionListener(e -> openServerConnection());
+        closeBtn.addActionListener(e -> closeServerConnection());
         
         // Add button press event listeners that sends messages and quit the application
-        sendB.addActionListener(e -> sendMessage());
-        quitB.addActionListener(e -> quit());
+        sendBtn.addActionListener(e -> sendMessage());
+        quitBtn.addActionListener(e -> quit());
         
         // Add a button press event listener that opens the JFileChooser
-        browseB.addActionListener(e -> browseFiles());
+        browseBtn.addActionListener(e -> browseFiles());
         
         // Allow messages to be sent by pressing enter
         messageTxF.addActionListener(e -> sendMessage());
@@ -244,7 +244,7 @@ public class GUIConsole extends JFrame implements ChatIF{
             chosenFile = fileChooser.getSelectedFile();
             
             // Display the chosen file's name in the chosen file label
-            chosenFileLB.setText(chosenFile.getName());
+            chosenFileLb.setText(chosenFile.getName());
         }
     }
     
