@@ -16,6 +16,9 @@ import java.io.IOException;
 import java.util.HashMap;
 
 public class GUIConsole extends JFrame implements ChatIF{
+    // Timer for automatically refreshing active chatrooms
+    private Timer roomRefreshTimer;
+
     // Declare GUI components
     
     // Buttons
@@ -351,6 +354,20 @@ public class GUIConsole extends JFrame implements ChatIF{
         // Allow messages to be sent by pressing enter
         messageTxF.addActionListener(e -> sendMessage());
         
+        // Automatically refresh the room list every 3 seconds
+        roomRefreshTimer = new Timer(3000, e -> {
+            if(client != null && client.isConnected()){
+                client.requestActiveRooms();
+            }
+            else if(!roomListModel.isEmpty()){
+                roomListModel.clear();
+                activeRooms.clear();
+            }
+        });
+        
+        // Start the automatic refresh timer
+        roomRefreshTimer.start();
+        
         // Make the window visible
         setVisible(true);
     }
@@ -372,6 +389,9 @@ public class GUIConsole extends JFrame implements ChatIF{
             
             // Create client connection using input host and port, and this chat client UI
             client = new ChatClient(host, port, this);
+            
+            // Get the list of active chatrooms
+            client.requestActiveRooms();
         }
         // catch number format and IO exceptions
         catch(NumberFormatException nfe){
@@ -390,6 +410,11 @@ public class GUIConsole extends JFrame implements ChatIF{
             // Try closing connection to the server
             try{
                 client.closeConnection();
+                
+                // Clear the active chatroom list
+                roomListModel.clear();
+                activeRooms.clear();
+                
                 display("Disconnected from the server.");
             }
             catch(IOException ioe){
@@ -496,6 +521,11 @@ public class GUIConsole extends JFrame implements ChatIF{
     public void updateActiveRooms(HashMap<String, Integer> rooms){
         // Use swing utilities to implement a delayed task
         SwingUtilities.invokeLater(() -> {
+            // if the new rooms match what is displayed, just return
+            if(activeRooms.equals(rooms)){
+                return;
+            }
+            
             // Remember what room the user currently has selected
             String selectedRoom = roomList.getSelectedValue();
             

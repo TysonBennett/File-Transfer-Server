@@ -109,14 +109,17 @@ public class ChatClient extends AbstractClient
           if(clientUI instanceof GUIConsole){
               ((GUIConsole) clientUI).updateActiveRooms(activeRooms);
           }
+          else{
+              // display the list if we are using the console
+              clientUI.display("Active chatrooms:");
           
-          // Display a header for the list of rooms
-          clientUI.display("Active chatrooms:");
-          
-          // Loop through each room and display it with its user count
-          for(Map.Entry<String, Integer> room: activeRooms.entrySet()){
-              clientUI.display(room.getKey() + " (" + room.getValue() + " users)");
+              // Loop through each room and display it with its user count
+              for(Map.Entry<String, Integer> room: activeRooms.entrySet()){
+                    clientUI.display(room.getKey() + " (" + room.getValue() + " users)");
+              }
           }
+          
+          return;
       }
       
       clientUI.display("Command received: " + envelope.getId());
