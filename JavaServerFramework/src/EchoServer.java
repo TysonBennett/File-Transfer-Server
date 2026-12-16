@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.io.File;
 import java.nio.file.Files;
+import java.util.HashMap;
 
 //import static ClientConsole.DEFAULT_PORT;
 
@@ -148,6 +149,36 @@ public class EchoServer extends AbstractServer
       return users;
   }
   
+  // Method for retrieving all active chatrooms and their user counts
+  public HashMap<String, Integer> getActiveRooms(){
+      // Create a hashmap to store the name of all active chatrooms and their user counts
+      HashMap<String, Integer> activeRooms = new HashMap();
+      
+      // Get all the currently connected clients
+      Thread[] clients = getClientConnections();
+      
+      // Loop through all the connected clients
+      for(int i = 0; i < clients.length; i++){
+          // Get the current client connection
+          ConnectionToClient client = (ConnectionToClient) clients[i];
+          
+          // If the client exists
+          if(client != null){
+              // Get their current chatroom
+              String room = (String) client.getInfo("room");
+              
+              // If the client's room attribute is not null
+              if(room != null){
+                  // Increment the number of users in the current user's chatroom
+                  activeRooms.put(room, activeRooms.getOrDefault(room, 0) + 1);
+              }
+          }
+      }
+      
+      // Return the hashmap of rooms and occupancy
+      return activeRooms;
+  }
+  
   // Method for saving files uploaded to the server into a folder called uploads
   public void saveUploadedFiles(Envelope envelope, ConnectionToClient client){
       // Get the file name and contents from the envelope
@@ -262,6 +293,9 @@ public class EchoServer extends AbstractServer
           // Set the client username to the provided argument
           client.setInfo("username", envelope.getArg());
           
+          // Send updated username to the client
+          sendClientInfo(client);
+          
           // Print a notification that the username was set
           System.out.println("Client username set to: " + client.getInfo("username"));
       }
@@ -273,6 +307,9 @@ public class EchoServer extends AbstractServer
           
           // Update the client's room to the requested room
           client.setInfo("room", room);
+          
+          // send info to client
+          sendClientInfo(client);
           
           // display the user's new room on the server side
           System.out.println(client.getInfo("username") + " has joined " + room);
@@ -348,6 +385,40 @@ public class EchoServer extends AbstractServer
       if(envelope.getId().equals("#ftpGet")){
           sendRequestedFile(envelope.getArg(), client);
       }
+      
+      // Handle requests for the list of active chatrooms
+      if(envelope.getId().equals("rooms")){
+          // Get the active rooms and their user counts
+          HashMap<String, Integer> activeRooms = getActiveRooms();
+          
+          // Create an envelope containing the active rooms
+          Envelope response = new Envelope("rooms", null, activeRooms);
+          
+          // Try sending the room list to the client
+          try{
+              client.sendToClient(response);
+          }
+          catch(IOException ioe){
+              System.out.println("Failed to send active room list to the client.");
+          }
+      }
+  }
+  
+  // Method for sending a client their current username and chatroom
+  private void sendClientInfo(ConnectionToClient client){
+      // Get the client's current info
+      String username = (String) client.getInfo("username");
+      String room = (String) client.getInfo("room");
+      
+      // Try sending the info to the client
+      try{
+          // Create and send an envelope with the client info
+          Envelope envelope = new Envelope("clientInfo", username, room);
+          client.sendToClient(envelope);
+      }
+      catch(IOException ioe){
+              System.out.println("Failed to send info to client.");
+      }
   }
     
   /**
@@ -421,6 +492,9 @@ public class EchoServer extends AbstractServer
       
       // Send the client to the default chatroom, commons
       client.setInfo("room", "commons");
+      
+      // send info to client
+      sendClientInfo(client);
       
       // Print out notification of client connection
       System.out.println("<Client Connected:"+client+">");

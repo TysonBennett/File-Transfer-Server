@@ -1,0 +1,30 @@
+Mario
+	Can move and jump
+	Can break blocks if he hits them
+	Dies if he hits a goomba
+	Dies if he falls in a hole
+	
+Goomba
+	Walks back and forth on platforms
+	Kills mario on contact
+	Dies if he gets stomped on
+	Mario gets 100 points for killing them
+
+Mushroom powerup
+	makes mario bigger
+	He shrinks again after taking damage
+
+Coins
+	Drop from blocks
+	Can be collected by mario
+
+Score tracking
+	Gain 100 points for goombas
+
+Time limit
+	Timer counts down from a reasonable time limit
+	Game ends if time hits 0
+
+Goal flag
+	Mario freezes in place when he hits the goal flag
+	Plays end of level animation where he slides down and moves to next level
