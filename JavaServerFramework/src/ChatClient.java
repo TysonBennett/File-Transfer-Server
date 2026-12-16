@@ -4,6 +4,7 @@
 
 import java.util.ArrayList;
 import java.io.*;
+import java.nio.file.Files;
 
 /**
  * This class overrides some of the methods defined in the abstract
@@ -133,151 +134,173 @@ public class ChatClient extends AbstractClient
   }
   		
   		
-  	public void handleClientCommand(String message){
+  public void handleClientCommand(String message){
             
-            if(message.equals("#quit")){
-            clientUI.display("Shutting Down Client");
-            quit();
-            }
+    if(message.equals("#quit")){
+        clientUI.display("Shutting Down Client");
+        quit();
+    }
       	
-            if(message.equals("#logoff")){
-      		clientUI.display("Disconnecting from server");
-      		try
-    		{
-      			closeConnection();
-    		}
-    		catch(IOException e) {};
-            }
+    if(message.equals("#logoff")){
+        clientUI.display("Disconnecting from server");
+      	try
+    	{
+            closeConnection();
+    	}
+    	catch(IOException e) {};
+    }
       	
-            if(message.indexOf("#setHost")>0){
+    if(message.indexOf("#setHost")>0){
       		
-      		if(isConnected())
-      			clientUI.display("Cannot change host while connected");
-      		else
-      			setHost( message.substring(8, message.length()) );
-            }
+        if(isConnected())
+            clientUI.display("Cannot change host while connected");
+        else
+            setHost( message.substring(8, message.length()) );
+    }
       	
-            if(message.indexOf("#setPort")>0){
+    if(message.indexOf("#setPort")>0){
       		
-      		if(isConnected())
-      			clientUI.display("Cannot change port while connected");
-      		else
-      			setPort( Integer.parseInt(message.substring(8, message.length()) ));
-            }
+      	if(isConnected())
+            clientUI.display("Cannot change port while connected");
+      	else
+            setPort( Integer.parseInt(message.substring(8, message.length()) ));
+    }
       	
-            if(message.equals("#login")){
+    if(message.equals("#login")){
       		
-      		if(isConnected())
-      			clientUI.display("already connected");
-      		else{
+        if(isConnected())
+            clientUI.display("already connected");
+        else{
       		
-      			try{
-      			
-      				openConnection();
-      			}
-      			catch(IOException e)
-    			{
-      				clientUI.display
-        			("failed to connect to server.");
-    			}
-    		}
+            try{	
+      		openConnection();
             }
+            catch(IOException e)
+            {
+                clientUI.display("failed to connect to server.");
+            }
+        }
+    }
             
-            // If the message starts with the join room keyphrase
-            if(message.startsWith("#join ")){
-                // Create an instance variable to hold the desired chatroom
-                String room  = message.substring(6).trim();
+    // If the message starts with the join room keyphrase
+    if(message.startsWith("#join ")){
+        // Create an instance variable to hold the desired chatroom
+        String room  = message.substring(6).trim();
                 
-                // If the room name is empty, as the user to try again with a room name
-                if(room.isEmpty()){
-                    clientUI.display("Please try again, including a room name.");
-                    return;
-                }
+        // If the room name is empty, as the user to try again with a room name
+        if(room.isEmpty()){
+            clientUI.display("Please try again, including a room name.");
+            return;
+        }
                 
-                // Try moving the client to the requested chatroom
-                try{
-                    Envelope envelope = new Envelope("join", room, null);
-                    sendToServer(envelope);
-                }
-                catch(IOException ioe){
-                    clientUI.display("Failed to join chatroom.");
-                }
-            }
+        // Try moving the client to the requested chatroom
+        try{
+            Envelope envelope = new Envelope("join", room, null);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to join chatroom.");
+        }
+    }
             
-            // If the message starts with the set name keyphrase
-            if(message.startsWith("#setName ")){
-                // Create an instance variable to hold the client username
-                String username = message.substring(9).trim();
+    // If the message starts with the set name keyphrase
+    if(message.startsWith("#setName ")){
+        // Create an instance variable to hold the client username
+        String username = message.substring(9).trim();
                 
-                // Try passing the username as an envelope to the server
-                try{
-                    // construct an envelope with the info we need to send to the server
-                    Envelope envelope = new Envelope("setName", username, null);
-                    sendToServer(envelope);
-                }
-                catch(IOException ioe){
-                    clientUI.display("Failed to set username,");
-                }
-            }
+        // Try passing the username as an envelope to the server
+        try{
+            // construct an envelope with the info we need to send to the server
+            Envelope envelope = new Envelope("setName", username, null);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to set username,");
+        }
+    }
             
-            // Handle client commands to send private messages
-            if(message.startsWith("#pm ")){
-                // Split the message into the 3 envelope parts
-                String[] parts = message.split(" ", 3);
-                
-                // If the message doesn't fit the format, print instructions for PM usage
-                if(parts.length < 3 || parts[1].isEmpty() || parts[2].trim().isEmpty()){
-                    clientUI.display("PM command usage: #pm <username> <message>");
-                    return;
-                }
-                
-                // Get the username and message the client wants to send
-                String username = parts[1];
-                String privateMessage = parts[2];
-                
-                try{
-                    Envelope envelope = new Envelope("pm", username, privateMessage);
-                    sendToServer(envelope);
-                }
-                catch(IOException ioe){
-                    clientUI.display("Failed to send private message.");
-                }
-            }
-            
-            // Handle client commands to send yell messages
-            if(message.startsWith("#yell ")){
-                // Get the message the sender wants to send
-                String yellMessage = message.substring(6).trim();
-                
-                // If the message doesn't fit the format, print instructions for yell usage
-                if(yellMessage.isEmpty()){
-                    clientUI.display("Yell Usage: #yell <message>");
-                    return;
-                }
-                
-                // Try sending the message to the server
-                try{
-                    Envelope envelope = new Envelope("yell", null, yellMessage);
-                    sendToServer(envelope);
-                }
-                catch(IOException ioe){
-                    clientUI.display("Failed to send yell message.");
-                }
-            }
-            
-            // Handle client who command usage
-            if(message.equals("#who")){
-                // Try sending the request to the server
-                try{
-                    Envelope envelope = new Envelope("who", null, null);
-                    sendToServer(envelope);
-                }
-                catch(IOException ioe){
-                    clientUI.display("Failed to request user list from server.");
-                }
-            }
+    // Handle client commands to send private messages
+    if(message.startsWith("#pm ")){
+        // Split the message into the 3 envelope parts
+        String[] parts = message.split(" ", 3);
+
+        // If the message doesn't fit the format, print instructions for PM usage
+        if(parts.length < 3 || parts[1].isEmpty() || parts[2].trim().isEmpty()){
+            clientUI.display("PM command usage: #pm <username> <message>");
+            return;
+        }
+
+        // Get the username and message the client wants to send
+        String username = parts[1];
+        String privateMessage = parts[2];
+
+        try{
+            Envelope envelope = new Envelope("pm", username, privateMessage);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to send private message.");
+        }
+    }
+
+    // Handle client commands to send yell messages
+    if(message.startsWith("#yell ")){
+        // Get the message the sender wants to send
+        String yellMessage = message.substring(6).trim();
+
+        // If the message doesn't fit the format, print instructions for yell usage
+        if(yellMessage.isEmpty()){
+            clientUI.display("Yell Usage: #yell <message>");
+            return;
+        }
+
+        // Try sending the message to the server
+        try{
+            Envelope envelope = new Envelope("yell", null, yellMessage);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to send yell message.");
+        }
+    }
+
+    // Handle client who command usage
+    if(message.equals("#who")){
+        // Try sending the request to the server
+        try{
+            Envelope envelope = new Envelope("who", null, null);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to request user list from server.");
+        }
+    }
   		
-  	}
+  }
   
+    // Method for uploading files to the server
+    public void uploadFile(File fileToUpload){
+        // Attempt to upload the file to the server using an envelope
+        try{
+            // Read the file's contents into a byte array
+            byte[] fileContents = Files.readAllBytes(fileToUpload.toPath());
+            
+            // Creata an envelope containing the file
+            Envelope envelope = new Envelope(
+                "#ftpUpload",
+                fileToUpload.getName(),
+                fileContents
+            );
+            
+            // Send the envelope to the server
+            sendToServer(envelope);
+            
+            // Display a message to the client that they uploaded the file successfully
+            clientUI.display("File sent: " + fileToUpload.getName());
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to upload file to the server");
+        }
+    }
 }
 //End of ChatClient class

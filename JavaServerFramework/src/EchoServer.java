@@ -1,11 +1,9 @@
-
 import java.io.IOException;
 import java.util.ArrayList;
-
+import java.io.File;
+import java.nio.file.Files;
 
 //import static ClientConsole.DEFAULT_PORT;
-
-
 
 public class EchoServer extends AbstractServer 
 {
@@ -150,6 +148,44 @@ public class EchoServer extends AbstractServer
       return users;
   }
   
+  // Method for saving files uploaded to the server into a folder called uploads
+  public void saveUploadedFiles(Envelope envelope, ConnectionToClient client){
+      // Get the file name and contents from the envelope
+      String fileName = envelope.getArg();
+      byte[] fileContents = (byte[]) envelope.getContents();
+      
+      // Attempt to save the file to the uploads directory
+      try{
+          // Create the uploads directory if it doesn't exist yet
+          File uploadDirectory = new File("uploads");
+          Files.createDirectories(uploadDirectory.toPath());
+          
+          // Make reference to the destination the new file will be stored in
+          File uploadedFile = new File(uploadDirectory, new File(fileName).getName());
+          
+          // Write the file contents into the destination file
+          Files.write(uploadedFile.toPath(), fileContents);
+          
+          // Write confirmation of file storage to the server
+          System.out.println("File uploaded: " + uploadedFile.getName());
+          
+          // Send confirmation of file storage to the client
+          client.sendToClient("File successfully uploaded: " + uploadedFile.getName());
+      }
+      catch(IOException ioe){
+          // Print a notification of failed upload to the server
+          System.out.println("Failed to save uploaded file.");
+          
+          // Attempt to notify the client that we failed to save their file
+          try{
+              client.sendToClient("Failed to upload file to the server.");
+          }
+          catch(IOException ioex){
+              System.out.println("Failed to notify client of file upload failure.");
+          }
+      }
+  }
+  
   // Add a method for handling envelopes from the client
   public void handleClientCommand(Envelope envelope, ConnectionToClient client){
       // For now just print out envelope id
@@ -216,6 +252,12 @@ public class EchoServer extends AbstractServer
           catch(IOException ioe){
               System.out.println("Failed to send user list to requestor.");
           }
+      }
+      
+      // Handle files sent to the server using the ftp upload keyphrase
+      if(envelope.getId().equals("#ftpUpload")){
+          // Save the uploaded file to the server
+          saveUploadedFiles(envelope, client);
       }
   }
     
