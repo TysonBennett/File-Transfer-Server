@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This project was developed for the COMP-258 Networking course. It is a Java-based client/server application that provides real-time messaging, chatroom management and file transfer functionality using TCP socket communication.
+This project was developed for the COMP-258 Networking course taught by my favorite instructor, [@instructorzach] (https://www.github.com/instructorzach). It is a Java-based client/server application that provides real-time messaging, chatroom management and file transfer functionality using TCP socket communication.
 
 The application extends an existing client/server framework through the implementation of additional networking functionality and a graphical user interface developed using Java Swing.
 
