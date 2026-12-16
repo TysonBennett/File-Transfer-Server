@@ -213,6 +213,45 @@ public class EchoServer extends AbstractServer
       return fileNames;
   }
   
+  // Method for sending requested files to the client
+  public void sendRequestedFile(String fileName, ConnectionToClient client){
+      try{
+          // Get the requested file from the uploads directory
+          File uploadDirectory = new File("uploads");
+          File requestedFile = new File(uploadDirectory, new File(fileName).getName());
+          
+          // Make sure the requested file actually exists in the directory
+          if(!requestedFile.exists() || !requestedFile.isFile()){
+              client.sendToClient("File could not be found: " + fileName);
+              return;
+          }
+          
+          // Convert the requested file into an array of bytes
+          byte[] fileContents = Files.readAllBytes(requestedFile.toPath());
+          
+          // Create an envelope with the file and file name
+          Envelope response = new Envelope("#ftpGet", requestedFile.getName(), fileContents);
+          
+          // Send the requested file to the client
+          client.sendToClient(response);
+          
+          // Print success notification to the server
+          System.out.println("Successfully sent file to the client");
+      }
+      catch(IOException ioe){
+          // Print a notification of failed upload to the server
+          System.out.println("Failed to send the file to the client.");
+          
+          // Attempt to notify the client that we failed to save their file
+          try{
+              client.sendToClient("Failed to retrieve the file from the server.");
+          }
+          catch(IOException ioex){
+              System.out.println("Failed to notify the client of file sending failure.");
+          }
+      }
+  }
+  
   // Add a method for handling envelopes from the client
   public void handleClientCommand(Envelope envelope, ConnectionToClient client){
       // For now just print out envelope id
@@ -303,6 +342,11 @@ public class EchoServer extends AbstractServer
           catch(IOException ioe){
               System.out.println("Failed to send the file list to the client.");
           }
+      }
+      
+      // Handle requests from the client to send a file they want to download
+      if(envelope.getId().equals("#ftpGet")){
+          sendRequestedFile(envelope.getArg(), client);
       }
   }
     

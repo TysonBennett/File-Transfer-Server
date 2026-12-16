@@ -97,6 +97,11 @@ public class ChatClient extends AbstractClient
           }
       }
       
+      // If the command from the server is the ftpGet command
+      if(envelope.getId().equals("#ftpGet")){
+          saveDownloadedFile(envelope);
+      }
+      
       clientUI.display("Command received: " + envelope.getId());
   }
 
@@ -298,9 +303,24 @@ public class ChatClient extends AbstractClient
     }
     
     // Handle client requests for the list of files in the uploads directory
-    if(message.equals("#ftpList")){
+    if(message.startsWith("#ftpList")){
         // Call the method to request the list from the server
         requestFileList();
+    }
+    
+    // Handle client requests to download a specified file
+    if(message.startsWith("#ftpGet")){
+        // Get the file file name from the request
+        String fileName = message.substring(7).trim();
+        
+        // If there is no filename, notify the client they need to provide one
+        if(fileName.isEmpty()){
+            clientUI.display("Please provide a file name.");
+            return;
+        }
+        
+        // Send the request to the server
+        requestFileDownload(fileName);
     }
   		
   }
@@ -340,6 +360,47 @@ public class ChatClient extends AbstractClient
         // If we fail, throw an exception message to the client
         catch(IOException ioe){
             clientUI.display("Failed to request the file list from the server.");
+        }
+    }
+    
+    // Method for allowing the user to request a file download off the server
+    public void requestFileDownload(String fileName){
+        // Try requesting the download of a specific file from the server
+        try{
+            // Create an envelope requesting the requested file, and send it to the server
+            Envelope envelope = new Envelope("#ftpGet", fileName, null);
+            sendToServer(envelope);
+        }
+        // If we run into any hangups, throw an exception to the user
+        catch(IOException ioe){
+            clientUI.display("Failed to request the file from the server.");
+        }
+    }
+    
+    // Method for downloading files from the server
+    public void saveDownloadedFile(Envelope envelope){
+        // Get the file name and contents from the envelope
+        String fileName = envelope.getArg();
+        byte[] fileContents = (byte[]) envelope.getContents();
+        
+        // Try saving the file
+        try{
+            // Create the downloads directory if it doesn't exist
+            File downloadDirectory = new File("downloads");
+            Files.createDirectories(downloadDirectory.toPath());
+            
+            // Create a reference to the download destination
+            File downloadedFile = new File(downloadDirectory, new File(fileName).getName());
+            
+            // Write file contents to the new file location
+            Files.write(downloadedFile.toPath(), fileContents);
+            
+            // Notify the client that the file was downloaded successfully
+            clientUI.display("File successfully downloaded: " + downloadedFile.getName());
+        }
+        // Id we fail, send a failure notification to the client
+        catch(IOException ioe){
+            clientUI.display("Failed to download file from the server.");
         }
     }
 }
