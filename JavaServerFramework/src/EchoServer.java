@@ -186,6 +186,33 @@ public class EchoServer extends AbstractServer
       }
   }
   
+  // Method for retrieving the list of files uploaded to the server
+  public ArrayList<String> getUploadedFiles(){
+      // Instantiate an arraylist to store the names of the files on the server
+      ArrayList<String> fileNames = new ArrayList<>();
+      
+      // Create a reference to the uploads directory so we know where to look for files
+      File uploadDirectory = new File("uploads");
+      
+      // Get an array of all the files from the uploads directory
+      File[] files = uploadDirectory.listFiles();
+      
+      // Check to see if the directory exists before we try to operate on it
+      if(files != null){
+          // For each file stored in the directory
+          for(File file : files){
+              // If the file is actually a file and not a subdirectory
+              if(file.isFile()){
+                  // Add the file to the list of file names we want to return
+                  fileNames.add(file.getName());
+              }
+          }
+      }
+      
+      // Return the list of file names
+      return fileNames;
+  }
+  
   // Add a method for handling envelopes from the client
   public void handleClientCommand(Envelope envelope, ConnectionToClient client){
       // For now just print out envelope id
@@ -258,6 +285,24 @@ public class EchoServer extends AbstractServer
       if(envelope.getId().equals("#ftpUpload")){
           // Save the uploaded file to the server
           saveUploadedFiles(envelope, client);
+      }
+      
+      // Handle requests from the client to list all available files
+      if(envelope.getId().equals("#ftpList")){
+          // Get the list of files uploaded to the uploads directory
+          ArrayList<String> fileNames = getUploadedFiles();
+          
+          // Create an envelope containing all the file names
+          Envelope response = new Envelope("#ftpList", null, fileNames);
+          
+          // Try sending the response envelope back to the client
+          try{
+              client.sendToClient(response);
+          }
+          // If it fails, throw an exception message to the server
+          catch(IOException ioe){
+              System.out.println("Failed to send the file list to the client.");
+          }
       }
   }
     
