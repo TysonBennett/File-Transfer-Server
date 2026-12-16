@@ -26,6 +26,11 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JButton uploadBtn = new JButton("Upload");
     private JButton fileTransferBtn = new JButton("File Transfer");
     private JButton backToChatBtn = new JButton("Back to Chat");
+    private JButton yellBtn = new JButton("Yell");
+    private JButton pmBtn = new JButton("Private Message");
+    private JButton whoBtn = new JButton("Who's Here");
+    private JButton changeNameBtn = new JButton("Change Name");
+    private JButton joinRoomBtn = new JButton("Join Room");
     
     // TextFields
     private JTextField portTxF = new JTextField("5555");
@@ -130,16 +135,31 @@ public class GUIConsole extends JFrame implements ChatIF{
         JPanel filePanel = new JPanel(new FlowLayout());
             
             // Add a titled border to the file transfer panel
-            filePanel.setBorder(
-                BorderFactory.createTitledBorder("File Transfer"));
+            filePanel.setBorder(BorderFactory.createTitledBorder("File Transfer"));
             
             // Add the file browse button and selected file label
             filePanel.add(browseBtn);
             filePanel.add(chosenFileLb);
             filePanel.add(uploadBtn);
         
-        // Add message input controls to the chat view
-        chatPanel.add(messagePanel, BorderLayout.SOUTH);
+        // Create a panel for messaging command buttons
+        JPanel commandPanel = new JPanel(new GridLayout(1,5,5,5));
+        
+            // Add chat command buttons to the command panel
+            commandPanel.add(yellBtn);
+            commandPanel.add(pmBtn);
+            commandPanel.add(whoBtn);
+            commandPanel.add(changeNameBtn);
+            commandPanel.add(joinRoomBtn);
+            
+        // Combine the message and input command panels
+        JPanel chatBottomPanel = new JPanel(new BorderLayout(5,5));
+        
+            chatBottomPanel.add(messagePanel, BorderLayout.NORTH);
+            chatBottomPanel.add(commandPanel, BorderLayout.SOUTH);
+            
+        // Add the combined panel to the chat view
+        chatPanel.add(chatBottomPanel, BorderLayout.SOUTH);
         
         // Add navigation and file upload controls to the FTP view
         ftpPanel.add(backToChatBtn, BorderLayout.NORTH);
@@ -256,6 +276,17 @@ public class GUIConsole extends JFrame implements ChatIF{
         // Clear the message input field and set focus to message input field
         messageTxF.setText("");
         messageTxF.requestFocusInWindow();
+    }
+    
+    // Method for checking whether or not the client is connected to the server
+    private boolean checkConnection(){
+        // If the client is null or not connected, return false, else true
+        if(client == null || !client.isConnected()){
+            display("Not connected to the server.");
+            return false;
+        }
+        
+        return true;
     }
     
     // Method for opening JFileChooser so the user can see files from their own computer

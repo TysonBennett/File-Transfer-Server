@@ -231,30 +231,23 @@ public class ChatClient extends AbstractClient
             return;
         }
                 
-        // Try moving the client to the requested chatroom
-        try{
-            Envelope envelope = new Envelope("join", room, null);
-            sendToServer(envelope);
-        }
-        catch(IOException ioe){
-            clientUI.display("Failed to join chatroom.");
-        }
+        // Call the method for joining a chatroom
+        joinRoom(room);
     }
             
     // If the message starts with the set name keyphrase
     if(message.startsWith("#setName ")){
         // Create an instance variable to hold the client username
         String username = message.substring(9).trim();
-                
-        // Try passing the username as an envelope to the server
-        try{
-            // construct an envelope with the info we need to send to the server
-            Envelope envelope = new Envelope("setName", username, null);
-            sendToServer(envelope);
+        
+        // Check to see if the username is valid
+        if(username.isEmpty() || username.matches(".*\\+.*")){
+            clientUI.display("Please enter a username without spaces.");
+            return;
         }
-        catch(IOException ioe){
-            clientUI.display("Failed to set username,");
-        }
+        
+        // Call the method to change the client username
+        changeUsername(username);
     }
             
     // Handle client commands to send private messages
@@ -272,13 +265,7 @@ public class ChatClient extends AbstractClient
         String username = parts[1];
         String privateMessage = parts[2];
 
-        try{
-            Envelope envelope = new Envelope("pm", username, privateMessage);
-            sendToServer(envelope);
-        }
-        catch(IOException ioe){
-            clientUI.display("Failed to send private message.");
-        }
+        sendPrivateMessage(username, privateMessage);
     }
 
     // Handle client commands to send yell messages
@@ -292,26 +279,14 @@ public class ChatClient extends AbstractClient
             return;
         }
 
-        // Try sending the message to the server
-        try{
-            Envelope envelope = new Envelope("yell", null, yellMessage);
-            sendToServer(envelope);
-        }
-        catch(IOException ioe){
-            clientUI.display("Failed to send yell message.");
-        }
+        // Call the send yell method
+        sendYell(yellMessage);
     }
 
     // Handle client who command usage
     if(message.equals("#who")){
-        // Try sending the request to the server
-        try{
-            Envelope envelope = new Envelope("who", null, null);
-            sendToServer(envelope);
-        }
-        catch(IOException ioe){
-            clientUI.display("Failed to request user list from server.");
-        }
+        // Call the method for requesting local users
+        requestLocalUsers();
     }
     
     // Handle client requests for the list of files in the uploads directory
@@ -403,6 +378,66 @@ public class ChatClient extends AbstractClient
         // If we fail throw an error message
         catch(IOException ioe){
             clientUI.display("Failed to request active chatrooms.");
+        }
+    }
+    
+    // Method for sending a yell message to all users
+    public void sendYell(String message){
+        // Try sending a yell command to the server
+        try{
+            Envelope envelope = new Envelope("yell", null, message);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to send yell message.");
+        }
+    }
+    
+    // Method for sending a private message to a specific user
+    public void sendPrivateMessage(String username, String message){
+        // Try creating an envelope with the message and sending it to the server
+        try{
+            Envelope envelope = new Envelope("pm", username, message);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to send private message.");
+        }
+    }
+    
+    // Method for requesting the users in the current chatroom
+    public void requestLocalUsers(){
+        // Try creating an envelope with the command to return local users
+        try{
+            Envelope envelope = new Envelope("who", null, null);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to request user list from the server.");
+        }
+    }
+    
+    // Method for changing the client's username
+    public void changeUsername(String username){
+        // Try creating an envelope with the command to change the client username
+        try{
+            Envelope envelope = new Envelope("setName", username, null);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to send username change request to the server.");
+        }
+    }
+    
+    // Method for joining or creating a chatroom
+    public void joinRoom(String room){
+        // Try creating an envelope with the command to change chatrooms
+        try{
+            Envelope envelope = new Envelope("join", room, null);
+            sendToServer(envelope);
+        }
+        catch(IOException ioe){
+            clientUI.display("Failed to join requested chatroom.");
         }
     }
     
