@@ -1,10 +1,8 @@
-
-
-
-
 import java.util.ArrayList;
 import java.io.*;
 import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * This class overrides some of the methods defined in the abstract
@@ -100,6 +98,20 @@ public class ChatClient extends AbstractClient
       // If the command from the server is the ftpGet command
       if(envelope.getId().equals("#ftpGet")){
           saveDownloadedFile(envelope);
+      }
+      
+      // Handle the list of active chatrooms from the server
+      if(envelope.getId().equals("rooms")){
+          // Extract the hashmap from the envelope
+          HashMap<String, Integer> activeRooms = (HashMap<String, Integer>) envelope.getContents();
+          
+          // Display a header for the list of rooms
+          clientUI.display("Active chatrooms:");
+          
+          // Loop through each room and display it with its user count
+          for(Map.Entry<String, Integer> room: activeRooms.entrySet()){
+              clientUI.display(room.getKey() + " (" + room.getValue() + " users)");
+          }
       }
       
       clientUI.display("Command received: " + envelope.getId());
@@ -322,6 +334,10 @@ public class ChatClient extends AbstractClient
         // Send the request to the server
         requestFileDownload(fileName);
     }
+    
+    if(message.equals("#rooms")){
+        requestActiveRooms();
+    }
   		
   }
   
@@ -374,6 +390,19 @@ public class ChatClient extends AbstractClient
         // If we run into any hangups, throw an exception to the user
         catch(IOException ioe){
             clientUI.display("Failed to request the file from the server.");
+        }
+    }
+    
+    // Method for requesting a list of active chatrooms
+    public void requestActiveRooms(){
+        // Try creating and sending an envelope with the request for active chatrooms
+        try{
+            Envelope envelope = new Envelope("rooms", null, null);
+            sendToServer(envelope);
+        }
+        // If we fail throw an error message
+        catch(IOException ioe){
+            clientUI.display("Failed to request active chatrooms.");
         }
     }
     

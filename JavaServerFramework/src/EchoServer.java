@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.io.File;
 import java.nio.file.Files;
+import java.util.HashMap;
 
 //import static ClientConsole.DEFAULT_PORT;
 
@@ -146,6 +147,36 @@ public class EchoServer extends AbstractServer
       }
       
       return users;
+  }
+  
+  // Method for retrieving all active chatrooms and their user counts
+  public HashMap<String, Integer> getActiveRooms(){
+      // Create a hashmap to store the name of all active chatrooms and their user counts
+      HashMap<String, Integer> activeRooms = new HashMap();
+      
+      // Get all the currently connected clients
+      Thread[] clients = getClientConnections();
+      
+      // Loop through all the connected clients
+      for(int i = 0; i < clients.length; i++){
+          // Get the current client connection
+          ConnectionToClient client = (ConnectionToClient) clients[i];
+          
+          // If the client exists
+          if(client != null){
+              // Get their current chatroom
+              String room = (String) client.getInfo("room");
+              
+              // If the client's room attribute is not null
+              if(room != null){
+                  // Increment the number of users in the current user's chatroom
+                  activeRooms.put(room, activeRooms.getOrDefault(room, 0) + 1);
+              }
+          }
+      }
+      
+      // Return the hashmap of rooms and occupancy
+      return activeRooms;
   }
   
   // Method for saving files uploaded to the server into a folder called uploads
@@ -347,6 +378,23 @@ public class EchoServer extends AbstractServer
       // Handle requests from the client to send a file they want to download
       if(envelope.getId().equals("#ftpGet")){
           sendRequestedFile(envelope.getArg(), client);
+      }
+      
+      // Handle requests for the list of active chatrooms
+      if(envelope.getId().equals("rooms")){
+          // Get the active rooms and their user counts
+          HashMap<String, Integer> activeRooms = getActiveRooms();
+          
+          // Create an envelope containing the active rooms
+          Envelope response = new Envelope("rooms", null, activeRooms);
+          
+          // Try sending the room list to the client
+          try{
+              client.sendToClient(response);
+          }
+          catch(IOException ioe){
+              System.out.println("Failed to send active room list to the client.");
+          }
       }
   }
     
