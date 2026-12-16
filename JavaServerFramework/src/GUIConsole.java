@@ -24,6 +24,8 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JButton quitBtn = new JButton("Quit");
     private JButton browseBtn = new JButton("Browse");
     private JButton uploadBtn = new JButton("Upload");
+    private JButton fileTransferBtn = new JButton("File Transfer");
+    private JButton backToChatBtn = new JButton("Back to Chat");
     
     // TextFields
     private JTextField portTxF = new JTextField("5555");
@@ -35,6 +37,16 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JLabel hostLb = new JLabel("Host: ", JLabel.RIGHT);
     private JLabel messageLb = new JLabel("Message: ", JLabel.RIGHT);
     private JLabel chosenFileLb = new JLabel("No File Selected");
+    
+    // Layout manager for switching between views
+    private CardLayout cardLayout = new CardLayout();
+    
+    // Main container for both application views
+    private JPanel mainPanel = new JPanel(cardLayout);
+    
+    // Individual panels for each application view
+    private JPanel chatPanel = new JPanel(new BorderLayout(10,10));
+    private JPanel ftpPanel = new JPanel(new BorderLayout(10,10));
     
     // Message Display
     private JTextArea messageList = new JTextArea();
@@ -62,7 +74,8 @@ public class GUIConsole extends JFrame implements ChatIF{
     public GUIConsole(){
         // Set up the application window
         setTitle("Chat Client Application");
-        setSize(600, 400);
+        setSize(900, 600);
+        setMinimumSize(new Dimension(700,450));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         
@@ -86,14 +99,14 @@ public class GUIConsole extends JFrame implements ChatIF{
             connectionPanel.add(closeBtn);
         
             // Move this connection panel to the top of the window
-            add(connectionPanel, BorderLayout.NORTH);
+            chatPanel.add(connectionPanel, BorderLayout.NORTH);
         
         
         // Create a scrollable message display area
         JScrollPane messageScrollPane = new JScrollPane(messageList);
         
             // Add the message area to the middle of the window
-            add(messageScrollPane, BorderLayout.CENTER);
+            chatPanel.add(messageScrollPane, BorderLayout.CENTER);
             
         // Create the message input panel
         JPanel messagePanel = new JPanel(new BorderLayout(5,5));
@@ -103,10 +116,11 @@ public class GUIConsole extends JFrame implements ChatIF{
             messagePanel.add(messageTxF, BorderLayout.CENTER);
             
             // Create a panel for the send and quit buttons
-            JPanel buttonPanel = new JPanel(new GridLayout(1,2,5,5));
+            JPanel buttonPanel = new JPanel(new GridLayout(1,3,5,5));
             
                 // Add both buttons to the button panel
                 buttonPanel.add(sendBtn);
+                buttonPanel.add(fileTransferBtn);
                 buttonPanel.add(quitBtn);
             
             // Add the button panel to the message panel
@@ -124,15 +138,22 @@ public class GUIConsole extends JFrame implements ChatIF{
             filePanel.add(chosenFileLb);
             filePanel.add(uploadBtn);
         
-        // Add a new panel to the bottom of the UI to contain both the message panel and file panel
-        JPanel bottomPanel = new JPanel(new GridLayout(2,1));
-            
-            // Add the messagePanel and filePanel to the new bottomPanel
-            bottomPanel.add(messagePanel);
-            bottomPanel.add(filePanel);
-            
-        // Add the bottom panel to the south of the GUI
-        add(bottomPanel, BorderLayout.SOUTH);
+        // Add message input controls to the chat view
+        chatPanel.add(messagePanel, BorderLayout.SOUTH);
+        
+        // Add navigation and file upload controls to the FTP view
+        ftpPanel.add(backToChatBtn, BorderLayout.NORTH);
+        ftpPanel.add(filePanel, BorderLayout.SOUTH);
+        
+        // Register the chat and FTP panels with the cardlayout
+        mainPanel.add(chatPanel, "CHAT");
+        mainPanel.add(ftpPanel, "FTP");
+        
+        // Add the main panel to the application windoow
+        add(mainPanel, BorderLayout.CENTER);
+        
+        // display the messaging view by default
+        cardLayout.show(mainPanel, "CHAT");
         
         // Add button press event listeners that open or close server connection
         openBtn.addActionListener(e -> openServerConnection());
@@ -147,6 +168,10 @@ public class GUIConsole extends JFrame implements ChatIF{
         
         // Add button press event listeners for upload and download buttons
         uploadBtn.addActionListener(e -> uploadFiles());
+        
+        // Add button press event listeners for switching between the chat and FTP views
+        fileTransferBtn.addActionListener(e -> cardLayout.show(mainPanel, "FTP"));
+        backToChatBtn.addActionListener(e -> cardLayout.show(mainPanel, "CHAT"));
         
         // Allow messages to be sent by pressing enter
         messageTxF.addActionListener(e -> sendMessage());
