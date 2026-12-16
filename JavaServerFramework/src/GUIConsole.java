@@ -13,6 +13,7 @@ import java.awt.event.*;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.util.HashMap;
 
 public class GUIConsole extends JFrame implements ChatIF{
     // Declare GUI components
@@ -31,6 +32,8 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JButton whoBtn = new JButton("Who's Here");
     private JButton changeNameBtn = new JButton("Change Name");
     private JButton joinRoomBtn = new JButton("Join Room");
+    private JButton refreshRoomsBtn = new JButton("Refresh");
+    private JButton joinSelectedRoomBtn = new JButton("Join Selected Room");
     
     // TextFields
     private JTextField portTxF = new JTextField("5555");
@@ -42,6 +45,13 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JLabel hostLb = new JLabel("Host: ", JLabel.RIGHT);
     private JLabel messageLb = new JLabel("Message: ", JLabel.RIGHT);
     private JLabel chosenFileLb = new JLabel("No File Selected");
+    
+    // Active chatroom list and model
+    private DefaultListModel<String> roomListModel = new DefaultListModel<>();
+    private JList<String> roomList = new JList<>(roomListModel);
+    
+    // Store active chatroom names and user count
+    private HashMap<String, Integer> activeRooms = new HashMap<>();
     
     // Layout manager for switching between views
     private CardLayout cardLayout = new CardLayout();
@@ -113,6 +123,60 @@ public class GUIConsole extends JFrame implements ChatIF{
             // Add the message area to the middle of the window
             chatPanel.add(messageScrollPane, BorderLayout.CENTER);
             
+            // Create active chatroom sidebar
+            JPanel roomPanel = new JPanel(new BorderLayout(5,5));
+            
+                // Configure sidebar appearance and dimensions
+                roomPanel.setBorder(BorderFactory.createTitledBorder("Active Chatrooms"));
+                roomPanel.setPreferredSize(new Dimension(220,0));
+                
+                // Prevent the user from selecting multiple chatrooms
+                roomList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+                
+                // Customize how each chatroom is displayed in the list
+                roomList.setCellRenderer(new DefaultListCellRenderer(){
+                    // Override the default component cell renderer
+                    @Override
+                    public Component getListCellRendererComponent(
+                            JList<?> list, Object value, int index,
+                            boolean isSelected, boolean cellHasFocus){
+                        super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                        
+                        // Get the room name and user count
+                        String room = value.toString();
+                        int userCount = activeRooms.getOrDefault(room, 0);
+                        
+                        // Display the room name and user count
+                        setText(room + " (" + userCount + ")");
+                        
+                        // Return the component
+                        return this;
+                    }
+                });
+                
+                // Create a scrollable list of active chatrooms
+                JScrollPane roomScrollPane = new JScrollPane(roomList);
+                
+                // Add the room list and refresh button
+                roomPanel.add(roomScrollPane, BorderLayout.CENTER);
+                roomPanel.add(refreshRoomsBtn, BorderLayout.NORTH);
+                
+                // Create a panel for joining and creating chatrooms
+                JPanel roomButtonPanel = new JPanel(new GridLayout(2,1,5,5));
+                
+                // Rename the existing join room button
+                joinRoomBtn.setText("Create Room");
+                
+                // Add both buttons to the panel
+                roomButtonPanel.add(joinSelectedRoomBtn);
+                roomButtonPanel.add(joinRoomBtn);
+                
+                // Add the buttons to the bottom of the sidebar
+                roomPanel.add(roomButtonPanel, BorderLayout.SOUTH);
+                
+            // Add the sidebar to the left side of the UI
+            chatPanel.add(roomPanel, BorderLayout.WEST);
+            
         // Create the message input panel
         JPanel messagePanel = new JPanel(new BorderLayout(5,5));
         
@@ -143,14 +207,13 @@ public class GUIConsole extends JFrame implements ChatIF{
             filePanel.add(uploadBtn);
         
         // Create a panel for messaging command buttons
-        JPanel commandPanel = new JPanel(new GridLayout(1,5,5,5));
+        JPanel commandPanel = new JPanel(new GridLayout(1,4,5,5));
         
             // Add chat command buttons to the command panel
             commandPanel.add(yellBtn);
             commandPanel.add(pmBtn);
             commandPanel.add(whoBtn);
             commandPanel.add(changeNameBtn);
-            commandPanel.add(joinRoomBtn);
             
         // Combine the message and input command panels
         JPanel chatBottomPanel = new JPanel(new BorderLayout(5,5));
@@ -253,6 +316,34 @@ public class GUIConsole extends JFrame implements ChatIF{
 
                 if(room != null && !room.trim().isEmpty()){
                     client.joinRoom(room.trim());
+                }
+            }
+        });
+        
+        // Refresh the list of active chatrooms
+        refreshRoomsBtn.addActionListener(e -> {
+            if(checkConnection()){
+                client.requestActiveRooms();
+            }
+        });
+        
+        // Join the selected chatroom
+        joinSelectedRoomBtn.addActionListener(e -> {
+            // If the user is connected
+            if(checkConnection()){
+                // Get the selected room from the list
+                String room = roomList.getSelectedValue();
+                
+                // If a room was selected
+                if(room != null){
+                    // join the room
+                    client.joinRoom(room);
+                    // update the room list
+                    client.requestActiveRooms();
+                }
+                // If the room is null, print a warning
+                else{
+                    display("Please select a chatroom.");
                 }
             }
         });
@@ -399,6 +490,31 @@ public class GUIConsole extends JFrame implements ChatIF{
         else{
             System.exit(0);
         }
+    }
+    
+    // Method for updating the list of active chatrooms
+    public void updateActiveRooms(HashMap<String, Integer> rooms){
+        // Use swing utilities to implement a delayed task
+        SwingUtilities.invokeLater(() -> {
+            // Remember what room the user currently has selected
+            String selectedRoom = roomList.getSelectedValue();
+            
+            // Store the updated room information
+            activeRooms = new HashMap<>(rooms);
+            
+            // Clear the existing room list
+            roomListModel.clear();
+            
+            // Add each room to the list in alphabetical order
+            activeRooms.keySet().stream()
+                    .sorted()
+                    .forEach(room -> roomListModel.addElement(room));
+            
+            // Rehighlight the previously selected room
+            if(selectedRoom != null){
+                roomList.setSelectedValue(selectedRoom, true);
+            }
+        });
     }
     
     // Declare a main method

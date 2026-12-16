@@ -105,6 +105,11 @@ public class ChatClient extends AbstractClient
           // Extract the hashmap from the envelope
           HashMap<String, Integer> activeRooms = (HashMap<String, Integer>) envelope.getContents();
           
+          // Update the active chatroom list in the GUI
+          if(clientUI instanceof GUIConsole){
+              ((GUIConsole) clientUI).updateActiveRooms(activeRooms);
+          }
+          
           // Display a header for the list of rooms
           clientUI.display("Active chatrooms:");
           
