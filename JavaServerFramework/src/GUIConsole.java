@@ -193,6 +193,70 @@ public class GUIConsole extends JFrame implements ChatIF{
         fileTransferBtn.addActionListener(e -> cardLayout.show(mainPanel, "FTP"));
         backToChatBtn.addActionListener(e -> cardLayout.show(mainPanel, "CHAT"));
         
+        // Add button press event listener for the yell button
+        yellBtn.addActionListener(e -> {
+            if(checkConnection()){
+            String message = messageTxF.getText().trim();
+
+                if(!message.isEmpty()){
+                    client.sendYell(message);
+                    messageTxF.setText("");
+                }
+            }
+        });
+        
+        // Add button press event listener for the private message button
+        pmBtn.addActionListener(e -> {
+            if(checkConnection()){
+                String message = messageTxF.getText().trim();
+
+                if(!message.isEmpty()){
+                    String recipient = JOptionPane.showInputDialog(this, "Enter the recipient's username:");
+
+                    if(recipient != null && !recipient.trim().isEmpty()){
+                        client.sendPrivateMessage(recipient.trim(), message);
+                        messageTxF.setText("");
+                    }
+                }
+            }
+        });
+        
+        // Add button press event listener for the who's here button
+        whoBtn.addActionListener(e -> {
+            if(checkConnection()){
+                client.requestLocalUsers();
+            }
+        });
+        
+        // Add button press event listener for the change name button
+        changeNameBtn.addActionListener(e -> {
+            if(checkConnection()){
+                String username = JOptionPane.showInputDialog(this, "Enter your new username:");
+
+                if(username != null){
+                    username = username.trim();
+
+                    if(!username.isEmpty() && !username.matches(".*\\s+.*")){
+                        client.changeUsername(username);
+                    }
+                    else{
+                        display("Please enter a username without spaces.");
+                    }
+                }
+            }
+        });
+        
+        // Add button press event listener for the join room button
+        joinRoomBtn.addActionListener(e -> {
+            if(checkConnection()){
+                String room = JOptionPane.showInputDialog(this, "Enter a chatroom name:");
+
+                if(room != null && !room.trim().isEmpty()){
+                    client.joinRoom(room.trim());
+                }
+            }
+        });
+        
         // Allow messages to be sent by pressing enter
         messageTxF.addActionListener(e -> sendMessage());
         
