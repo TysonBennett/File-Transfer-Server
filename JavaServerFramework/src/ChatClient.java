@@ -76,6 +76,27 @@ public class ChatClient extends AbstractClient
           }
       }
       
+      // If the command from the server is the ftpList command
+      if(envelope.getId().equals("#ftpList")){
+          // Get the list of file names from the envelope
+          ArrayList<String> fileNames = (ArrayList<String>) envelope.getContents();
+          
+          // If there are no files in the uploads directory
+          if(fileNames.isEmpty()){
+              // Tell the client no files were found on the server
+              clientUI.display("No files were found on the server.");
+          }
+          // If we did find files on the server
+          else{
+              clientUI.display("Available files:");
+              
+              // Print out each file in the list
+              for(String fileName: fileNames){
+                  clientUI.display(fileName);
+              }
+          }
+      }
+      
       clientUI.display("Command received: " + envelope.getId());
   }
 
@@ -275,6 +296,12 @@ public class ChatClient extends AbstractClient
             clientUI.display("Failed to request user list from server.");
         }
     }
+    
+    // Handle client requests for the list of files in the uploads directory
+    if(message.equals("#ftpList")){
+        // Call the method to request the list from the server
+        requestFileList();
+    }
   		
   }
   
@@ -300,6 +327,19 @@ public class ChatClient extends AbstractClient
         }
         catch(IOException ioe){
             clientUI.display("Failed to upload file to the server");
+        }
+    }
+    
+    // Method for requesting a list of the files available in the uploads directory on the server
+    public void requestFileList(){
+        // Attempt to send a request for the server to return the list of files in the uploads directory
+        try{
+            Envelope envelope = new Envelope("#ftpList", null, null);
+            sendToServer(envelope);
+        }
+        // If we fail, throw an exception message to the client
+        catch(IOException ioe){
+            clientUI.display("Failed to request the file list from the server.");
         }
     }
 }
