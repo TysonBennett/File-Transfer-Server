@@ -9,10 +9,10 @@
  */
 
 import javax.swing.*;
-import java.awt.event.*;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 public class GUIConsole extends JFrame implements ChatIF{
@@ -37,6 +37,8 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JButton joinRoomBtn = new JButton("Join Room");
     private JButton refreshRoomsBtn = new JButton("Refresh");
     private JButton joinSelectedRoomBtn = new JButton("Join Selected Room");
+    private JButton refreshFilesBtn = new JButton("Refresh");
+    private JButton downloadBtn = new JButton("Download Selected");
     
     // TextFields
     private JTextField portTxF = new JTextField("6000");
@@ -54,6 +56,13 @@ public class GUIConsole extends JFrame implements ChatIF{
     // Active chatroom list and model
     private DefaultListModel<String> roomListModel = new DefaultListModel<>();
     private JList<String> roomList = new JList<>(roomListModel);
+    
+    // List and model for available files on the server
+    private DefaultListModel<String> fileListModel = new DefaultListModel<>();
+    private JList<String> fileList = new JList<>(fileListModel);
+    
+    // Text area for displaying activities in the file transfer display
+    private JTextArea ftpActivity = new JTextArea();
     
     // Store active chatroom names and user count
     private HashMap<String, Integer> activeRooms = new HashMap<>();
@@ -243,7 +252,45 @@ public class GUIConsole extends JFrame implements ChatIF{
         
         // Add navigation and file upload controls to the FTP view
         ftpPanel.add(backToChatBtn, BorderLayout.NORTH);
-        ftpPanel.add(filePanel, BorderLayout.SOUTH);
+        
+        // Create a panel for browsing available files on the server
+        JPanel serverFilesPanel = new JPanel(new BorderLayout(5, 5));
+        
+            // Set the border for the above panel
+            serverFilesPanel.setBorder(BorderFactory.createTitledBorder("Available Server Files"));
+            
+            // Only allow one file to be highlighted at once
+            fileList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            
+            // Create a scrollable list of files
+            JScrollPane fileScrollPane = new JScrollPane(fileList);
+            
+        // Add the file list and its controls
+        serverFilesPanel.add(refreshFilesBtn, BorderLayout.NORTH);
+        serverFilesPanel.add(fileScrollPane, BorderLayout.CENTER);
+        serverFilesPanel.add(downloadBtn, BorderLayout.SOUTH);
+        
+        // Add the server file browser to the FTP view
+        ftpPanel.add(serverFilesPanel, BorderLayout.CENTER);
+        
+        // Configure file transfer area display
+        ftpActivity.setEditable(false);
+        ftpActivity.setLineWrap(true);
+        ftpActivity.setWrapStyleWord(true);
+        ftpActivity.setRows(5);
+        
+        // Create a scrollable activity log for ftp activity
+        JScrollPane ftpActivityScrollPane = new JScrollPane(ftpActivity);
+        ftpActivityScrollPane.setBorder(BorderFactory.createTitledBorder("File Transfer Activity"));
+        
+        // Combine upload controls and activity log
+        JPanel ftpBottomPanel = new JPanel(new BorderLayout(5, 5));
+        
+            ftpBottomPanel.add(filePanel, BorderLayout.NORTH);
+            ftpBottomPanel.add(ftpActivityScrollPane, BorderLayout.CENTER);
+            
+        // Add the panel to the FTP view
+        ftpPanel.add(ftpBottomPanel, BorderLayout.SOUTH);
         
         // Register the chat and FTP panels with the cardlayout
         mainPanel.add(chatPanel, "CHAT");
@@ -270,8 +317,36 @@ public class GUIConsole extends JFrame implements ChatIF{
         uploadBtn.addActionListener(e -> uploadFiles());
         
         // Add button press event listeners for switching between the chat and FTP views
-        fileTransferBtn.addActionListener(e -> cardLayout.show(mainPanel, "FTP"));
+        fileTransferBtn.addActionListener(e -> {
+            cardLayout.show(mainPanel, "FTP");
+
+            if(client != null && client.isConnected()){
+                client.requestFileList();
+            }
+        });
+        
         backToChatBtn.addActionListener(e -> cardLayout.show(mainPanel, "CHAT"));
+        
+        // Refresh the list of available server files
+        refreshFilesBtn.addActionListener(e -> {
+            if(checkConnection()){
+                client.requestFileList();
+            }
+        });
+
+        // Download the selected server file
+        downloadBtn.addActionListener(e -> {
+            if(checkConnection()){
+                String fileName = fileList.getSelectedValue();
+
+                if(fileName != null){
+                    client.requestFileDownload(fileName);
+                }
+                else{
+                    display("Please select a file to download.");
+                }
+            }
+        });
         
         // Add button press event listener for the yell button
         yellBtn.addActionListener(e -> {
@@ -571,6 +646,28 @@ public class GUIConsole extends JFrame implements ChatIF{
         SwingUtilities.invokeLater(() -> {
             usernameLb.setText("Username: " + username);
             currentRoomLb.setText("Current Room: " + room);
+        });
+    }
+    
+    // Method for updating the list of available files in the FTP view
+    public void updateFileList(ArrayList<String> files){
+        // Add a thread to update the list
+        SwingUtilities.invokeLater(() -> {
+            // Remember the currently selected file
+            String selectedFile = fileList.getSelectedValue();
+            
+            // Clear the previous file list
+            fileListModel.clear();
+
+            // Add files in alphabetical order
+            files.stream()
+                .sorted()
+                .forEach(file -> fileListModel.addElement(file));
+
+            // Restore the previously selected file
+            if(selectedFile != null){
+                fileList.setSelectedValue(selectedFile, true);
+            }
         });
     }
     

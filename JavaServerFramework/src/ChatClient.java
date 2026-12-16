@@ -79,6 +79,12 @@ public class ChatClient extends AbstractClient
           // Get the list of file names from the envelope
           ArrayList<String> fileNames = (ArrayList<String>) envelope.getContents();
           
+          // update the list on the UI
+          if(clientUI instanceof GUIConsole){
+            ((GUIConsole) clientUI).updateFileList(fileNames);
+            return;
+          }
+          
           // If there are no files in the uploads directory
           if(fileNames.isEmpty()){
               // Tell the client no files were found on the server
