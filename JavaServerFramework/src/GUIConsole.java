@@ -39,7 +39,7 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JButton joinSelectedRoomBtn = new JButton("Join Selected Room");
     
     // TextFields
-    private JTextField portTxF = new JTextField("5555");
+    private JTextField portTxF = new JTextField("6000");
     private JTextField hostTxF = new JTextField("127.0.0.1");
     private JTextField messageTxF = new JTextField("");
     
@@ -48,6 +48,8 @@ public class GUIConsole extends JFrame implements ChatIF{
     private JLabel hostLb = new JLabel("Host: ", JLabel.RIGHT);
     private JLabel messageLb = new JLabel("Message: ", JLabel.RIGHT);
     private JLabel chosenFileLb = new JLabel("No File Selected");
+    private JLabel usernameLb = new JLabel("Username: ");
+    private JLabel currentRoomLb = new JLabel("Current Room: ");
     
     // Active chatroom list and model
     private DefaultListModel<String> roomListModel = new DefaultListModel<>();
@@ -116,9 +118,21 @@ public class GUIConsole extends JFrame implements ChatIF{
             connectionPanel.add(portTxF);
             connectionPanel.add(closeBtn);
         
-            // Move this connection panel to the top of the window
-            chatPanel.add(connectionPanel, BorderLayout.NORTH);
+        // Create a panel for displaying client information
+        JPanel clientInfoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+            
+            // Add client username and current room to the client info panel
+            clientInfoPanel.add(usernameLb);
+            clientInfoPanel.add(currentRoomLb);
+            
+        // Combine connection controls and client information
+        JPanel chatTopPanel = new JPanel(new BorderLayout(5,5));
         
+            // add connection and client info panels to the chat top panel
+            chatTopPanel.add(connectionPanel, BorderLayout.NORTH);
+            chatTopPanel.add(clientInfoPanel, BorderLayout.SOUTH);
+            
+        chatPanel.add(chatTopPanel, BorderLayout.NORTH);
         
         // Create a scrollable message display area
         JScrollPane messageScrollPane = new JScrollPane(messageList);
@@ -359,9 +373,11 @@ public class GUIConsole extends JFrame implements ChatIF{
             if(client != null && client.isConnected()){
                 client.requestActiveRooms();
             }
-            else if(!roomListModel.isEmpty()){
+            else{
                 roomListModel.clear();
                 activeRooms.clear();
+                usernameLb.setText("username: --");
+                currentRoomLb.setText("Current Room: --");
             }
         });
         
@@ -414,6 +430,8 @@ public class GUIConsole extends JFrame implements ChatIF{
                 // Clear the active chatroom list
                 roomListModel.clear();
                 activeRooms.clear();
+                usernameLb.setText("username: --");
+                currentRoomLb.setText("Current Room: --");
                 
                 display("Disconnected from the server.");
             }
@@ -544,6 +562,15 @@ public class GUIConsole extends JFrame implements ChatIF{
             if(selectedRoom != null){
                 roomList.setSelectedValue(selectedRoom, true);
             }
+        });
+    }
+    
+    // Method for updating client info when invoked
+    public void updateClientInfo(String username, String room){
+        // Create a thread to update username and room
+        SwingUtilities.invokeLater(() -> {
+            usernameLb.setText("Username: " + username);
+            currentRoomLb.setText("Current Room: " + room);
         });
     }
     

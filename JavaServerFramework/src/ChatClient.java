@@ -122,7 +122,19 @@ public class ChatClient extends AbstractClient
           return;
       }
       
-      clientUI.display("Command received: " + envelope.getId());
+      // Handle updated client info
+      if(envelope.getId().equals("clientInfo")){
+          // Get the username and room from the envelope
+          String username = envelope.getArg();
+          String room = (String) envelope.getContents();
+          
+          // Update UI elements with the new info
+          if(clientUI instanceof GUIConsole){
+              ((GUIConsole) clientUI).updateClientInfo(username, room);
+          }
+      }
+      
+      //clientUI.display("Command received: " + envelope.getId());
   }
 
   /**

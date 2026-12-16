@@ -293,6 +293,9 @@ public class EchoServer extends AbstractServer
           // Set the client username to the provided argument
           client.setInfo("username", envelope.getArg());
           
+          // Send updated username to the client
+          sendClientInfo(client);
+          
           // Print a notification that the username was set
           System.out.println("Client username set to: " + client.getInfo("username"));
       }
@@ -304,6 +307,9 @@ public class EchoServer extends AbstractServer
           
           // Update the client's room to the requested room
           client.setInfo("room", room);
+          
+          // send info to client
+          sendClientInfo(client);
           
           // display the user's new room on the server side
           System.out.println(client.getInfo("username") + " has joined " + room);
@@ -397,6 +403,23 @@ public class EchoServer extends AbstractServer
           }
       }
   }
+  
+  // Method for sending a client their current username and chatroom
+  private void sendClientInfo(ConnectionToClient client){
+      // Get the client's current info
+      String username = (String) client.getInfo("username");
+      String room = (String) client.getInfo("room");
+      
+      // Try sending the info to the client
+      try{
+          // Create and send an envelope with the client info
+          Envelope envelope = new Envelope("clientInfo", username, room);
+          client.sendToClient(envelope);
+      }
+      catch(IOException ioe){
+              System.out.println("Failed to send info to client.");
+      }
+  }
     
   /**
    * This method overrides the one in the superclass.  Called
@@ -469,6 +492,9 @@ public class EchoServer extends AbstractServer
       
       // Send the client to the default chatroom, commons
       client.setInfo("room", "commons");
+      
+      // send info to client
+      sendClientInfo(client);
       
       // Print out notification of client connection
       System.out.println("<Client Connected:"+client+">");
